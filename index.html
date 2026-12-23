@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>お薬・痛み止め 服用記録</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Shippori Mincho & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Shippori+Mincho:wght@500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        paper: '#F7F5F0',
+                        surface: '#FFFFFF',
+                        subtle: '#EFECE6',
+                        ink: '#2E3336',
+                        muted: '#5C6B70',
+                        slateaccent: '#5C6B70',
+                        slateaccentHover: '#4A575B',
+                        sage: '#6E8278',
+                        borderline: '#E2DFD7',
+                        warn: '#A85C4D'
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                        serif: ['"Shippori Mincho"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F7F5F0;
+            color: #2E3336;
+            font-family: 'Noto Sans JP', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* スムーズなスクロールとフォントのレンダリング */
+        * {
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center px-4 py-6 sm:py-10">
+
+    <!-- メインコンテナ (スマホで操作しやすい最大幅) -->
+    <div class="w-full max-w-md flex flex-col gap-6">
+
+        <!-- ヘッダー -->
+        <header class="flex items-end justify-between border-b border-borderline pb-3">
+            <div>
+                <p class="text-[11px] tracking-[0.2em] text-muted uppercase mb-1">Medicine Log</p>
+                <h1 class="font-serif text-xl sm:text-2xl tracking-[0.08em] text-ink font-medium">痛み止めの記録</h1>
+            </div>
+            <button id="openSettingsBtn" type="button" class="text-xs text-muted hover:text-ink border border-borderline bg-surface rounded-full px-3.5 py-2 transition active:scale-95 flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                設定
+            </button>
+        </header>
+
+        <!-- ステータス表示カード -->
+        <section class="bg-surface border border-borderline rounded-2xl p-6 shadow-sm">
+            <!-- ステータスバッジ & 今日の回数 -->
+            <div class="flex items-center justify-between mb-5">
+                <span id="statusBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-subtle text-muted">
+                    記録なし
+                </span>
+                <div class="text-xs text-muted flex items-center gap-1">
+                    <span>本日</span>
+                    <span id="todayCountText" class="font-medium text-ink text-sm">0 / 3回</span>
+                </div>
+            </div>
+
+            <!-- メインの時間表示 -->
+            <div class="text-center py-2">
+                <p id="statusLabel" class="text-xs tracking-wider text-muted mb-2">最後の服用から</p>
+                <div id="elapsedDisplay" class="font-serif text-3xl sm:text-4xl tracking-wider text-ink font-medium tabular-nums">
+                    -- : --
+                </div>
+                <p id="lastTimeDisplay" class="text-xs text-muted mt-2">まだ記録がありません</p>
+            </div>
+
+            <!-- 次回服用可能時間のバー -->
+            <div class="mt-6 pt-5 border-t border-borderline">
+                <div class="flex items-center justify-between text-xs mb-2">
+                    <span class="text-muted">次の服用目安（<span id="intervalLabel">6</span>時間間隔）</span>
+                    <span id="nextTimeDisplay" class="font-medium text-ink tabular-nums">--:--</span>
+                </div>
+                <!-- プログレスバー -->
+                <div class="w-full h-2 bg-subtle rounded-full overflow-hidden">
+                    <div id="progressBar" class="h-full bg-slateaccent rounded-full transition-all duration-500" style="width: 0%;"></div>
+                </div>
+                <p id="countdownText" class="text-center text-sm font-medium mt-3 text-sage">
+                    いつでも服用できます
+                </p>
+            </div>
+        </section>
+
+        <!-- ワンタップ記録 & メモ入力 -->
+        <section class="flex flex-col gap-3">
+            <!-- 任意の薬の名前・メモ入力 -->
+            <div class="bg-surface border border-borderline rounded-2xl p-3 flex flex-col gap-2">
+                <div class="flex gap-2">
+                    <input id="medNameInput" type="text" placeholder="お薬の名前（任意：例 ロキソニン）"
+                        class="w-full bg-paper text-sm text-ink placeholder-muted/60 rounded-xl px-3.5 py-2.5 border border-transparent focus:border-slateaccent focus:outline-none transition">
+                </div>
+                <input id="medMemoInput" type="text" placeholder="メモ（任意：食後、頭痛が強めなど）"
+                    class="w-full bg-paper text-sm text-ink placeholder-muted/60 rounded-xl px-3.5 py-2.5 border border-transparent focus:border-slateaccent focus:outline-none transition">
+            </div>
+
+            <!-- メインボタン：今すぐ飲んだ -->
+            <button id="recordNowBtn" type="button"
+                class="w-full bg-slateaccent hover:bg-slateaccentHover active:scale-[0.98] text-white font-medium text-base tracking-wider rounded-2xl py-4.5 py-4 shadow-sm transition flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                今すぐ飲んだ（現在時刻で記録）
+            </button>
+
+            <!-- サブボタン：過去の日時で手動追加 -->
+            <button id="openManualBtn" type="button"
+                class="w-full bg-transparent hover:bg-subtle active:scale-[0.98] text-muted text-sm py-3 rounded-xl border border-borderline transition">
+                過去の日時で記録を追加する
+            </button>
+        </section>
+
+        <!-- 服用履歴一覧 -->
+        <section class="mt-2">
+            <div class="flex items-center justify-between mb-3 px-1">
+                <h2 class="font-serif text-base tracking-wider text-ink">服用履歴</h2>
+                <button id="clearAllBtn" type="button" class="text-xs text-muted hover:text-warn transition hidden">
+                    すべて消去
+                </button>
+            </div>
+            <div id="historyContainer" class="flex flex-col gap-5">
+                <!-- JavaScriptで動的に生成されます -->
+            </div>
+        </section>
+
+        <!-- フッター -->
+        <footer class="text-center text-[11px] text-muted/80 pt-4 pb-8 leading-relaxed">
+            ※ 記録はこの端末のブラウザ内に保存されます。<br>
+            服用間隔や上限回数は、お薬の説明書や医師の指示に従ってください。
+        </footer>
+    </div>
+
+    <!-- トースト通知（alert代替） -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-ink text-white text-sm px-5 py-3 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-50 whitespace-nowrap">
+        記録しました
+    </div>
+
+    <!-- 設定モーダル -->
+    <div id="settingsModal" class="fixed inset-0 bg-ink/40 backdrop-blur-[2px] flex items-center justify-center p-4 hidden z-40">
+        <div class="bg-surface border border-borderline rounded-2xl w-full max-w-sm p-6 shadow-xl">
+            <h3 class="font-serif text-lg text-ink mb-5">服用ルール設定</h3>
+
+            <!-- 服用間隔 -->
+            <div class="mb-5">
+                <label class="block text-xs text-muted mb-2">次の服用までの間隔（時間）</label>
+                <div class="grid grid-cols-4 gap-2" id="intervalOptions">
+                    <button type="button" data-interval="4" class="interval-btn py-2.5 rounded-xl text-sm border border-borderline text-ink hover:bg-subtle transition">4時間</button>
+                    <button type="button" data-interval="5" class="interval-btn py-2.5 rounded-xl text-sm border border-borderline text-ink hover:bg-subtle transition">5時間</button>
+                    <button type="button" data-interval="6" class="interval-btn py-2.5 rounded-xl text-sm border border-borderline text-ink hover:bg-subtle transition">6時間</button>
+                    <button type="button" data-interval="8" class="interval-btn py-2.5 rounded-xl text-sm border border-borderline text-ink hover:bg-subtle transition">8時間</button>
+                </div>
+            </div>
+
+            <!-- 1日の上限回数 -->
+            <div class="mb-6">
+                <label class="block text-xs text-muted mb-2">1日の上限回数（目安）</label>
+                <div class="grid grid-cols-4 gap-2" id="maxDailyOptions">
+                    <button type="button" data-max="2" class="max-btn py-2.5 rounded-xl text-sm border border-borderline text-ink hover:bg-subtle transition">2回</button>
+                    <button type="button" data-max="3" class="max-btn py-2.5 rounded-xl text-sm border border-borderline text-ink hover:bg-subtle transition">3回</button>
+                    <button type="button" data-max="4" class="max-btn py-2.5 rounded-xl text-sm border border-borderline text-ink hover:bg-subtle transition">4回</button>
+                    <button type="button" data-max="6" class="max-btn py-2.5 rounded-xl text-sm border border-borderline text-ink hover:bg-subtle transition">6回</button>
+                </div>
+            </div>
+
+            <button id="closeSettingsBtn" type="button" class="w-full bg-slateaccent text-white text-sm font-medium py-3 rounded-xl hover:bg-slateaccentHover transition">
+                閉じる
+            </button>
+        </div>
+    </div>
+
+    <!-- 手動追加モーダル -->
+    <div id="manualModal" class="fixed inset-0 bg-ink/40 backdrop-blur-[2px] flex items-center justify-center p-4 hidden z-40">
+        <div class="bg-surface border border-borderline rounded-2xl w-full max-w-sm p-6 shadow-xl">
+            <h3 class="font-serif text-lg text-ink mb-4">過去の日時で記録</h3>
+            <div class="flex flex-col gap-3 mb-6">
+                <div>
+                    <label class="block text-xs text-muted mb-1">日付</label>
+                    <input id="manualDate" type="date" class="w-full bg-paper border border-borderline rounded-xl px-3 py-2.5 text-sm text-ink focus:border-slateaccent focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs text-muted mb-1">時刻</label>
+                    <input id="manualTime" type="time" class="w-full bg-paper border border-borderline rounded-xl px-3 py-2.5 text-sm text-ink focus:border-slateaccent focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs text-muted mb-1">お薬の名前（任意）</label>
+                    <input id="manualMedName" type="text" placeholder="例：ロキソニン" class="w-full bg-paper border border-borderline rounded-xl px-3 py-2.5 text-sm text-ink focus:border-slateaccent focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs text-muted mb-1">メモ（任意）</label>
+                    <input id="manualMemo" type="text" placeholder="例：飲み忘れていた記録" class="w-full bg-paper border border-borderline rounded-xl px-3 py-2.5 text-sm text-ink focus:border-slateaccent focus:outline-none">
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button id="cancelManualBtn" type="button" class="flex-1 bg-subtle text-ink text-sm py-3 rounded-xl hover:opacity-80 transition">キャンセル</button>
+                <button id="saveManualBtn" type="button" class="flex-1 bg-slateaccent text-white text-sm font-medium py-3 rounded-xl hover:bg-slateaccentHover transition">追加する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 削除確認モーダル（confirm代替） -->
+    <div id="confirmModal" class="fixed inset-0 bg-ink/40 backdrop-blur-[2px] flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-surface border border-borderline rounded-2xl w-full max-w-xs p-6 shadow-xl text-center">
+            <p id="confirmMessage" class="text-sm text-ink mb-6 leading-relaxed">この記録を削除しますか？</p>
+            <div class="flex gap-2">
+                <button id="confirmCancelBtn" type="button" class="flex-1 bg-subtle text-ink text-sm py-2.5 rounded-xl hover:opacity-80 transition">やめる</button>
+                <button id="confirmOkBtn" type="button" class="flex-1 bg-warn text-white text-sm font-medium py-2.5 rounded-xl hover:opacity-90 transition">削除する</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 状態管理 & LocalStorageキー
+        // ============================================================
+        const STORAGE_KEY_LOGS = 'painkiller_tracker_logs_v1';
+        const STORAGE_KEY_SETTINGS = 'painkiller_tracker_settings_v1';
+
+        let logs = [];
+        let settings = {
+            intervalHours: 6, // デフォルト6時間間隔
+            maxDaily: 3       // デフォルト1日3回まで
+        };
+
+        let pendingConfirmAction = null;
+        let toastTimer = null;
+
+        // ============================================================
+        // 初期化処理
+        // ============================================================
+        function init() {
+            loadData();
+            setupEventListeners();
+            updateSettingsUI();
+            renderAll();
+
+            // 1秒ごとに経過時間・カウントダウンを更新
+            setInterval(updateStatusCard, 1000);
+        }
+
+        function loadData() {
+            try {
+                const savedLogs = localStorage.getItem(STORAGE_KEY_LOGS);
+                if (savedLogs) {
+                    logs = JSON.parse(savedLogs);
+                    // 日時の新しい順にソート
+                    logs.sort((a, b) => b.timestamp - a.timestamp);
+                }
+                const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+                if (savedSettings) {
+                    settings = { ...settings, ...JSON.parse(savedSettings) };
+                }
+            } catch (e) {
+                console.error('データの読み込みに失敗しました:', e);
+            }
+        }
+
+        function saveLogs() {
+            try {
+                logs.sort((a, b) => b.timestamp - a.timestamp);
+                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+            } catch (e) {
+                console.error('記録の保存に失敗しました:', e);
+            }
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+            } catch (e) {
+                console.error('設定の保存に失敗しました:', e);
+            }
+        }
+
+        // ============================================================
+        // ユーティリティ関数
+        // ============================================================
+        function pad2(num) {
+            return String(num).padStart(2, '0');
+        }
+
+        function formatDateKey(date) {
+            return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+        }
+
+        function formatDateLabel(dateKey) {
+            const todayKey = formatDateKey(new Date());
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayKey = formatDateKey(yesterday);
+
+            const [y, m, d] = dateKey.split('-');
+            const dateObj = new Date(Number(y), Number(m) - 1, Number(d));
+            const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+            const w = weekdays[dateObj.getDay()];
+
+            if (dateKey === todayKey) return `今日（${Number(m)}月${Number(d)}日・${w}）`;
+            if (dateKey === yesterdayKey) return `昨日（${Number(m)}月${Number(d)}日・${w}）`;
+            return `${y}年${Number(m)}月${Number(d)}日（${w}）`;
+        }
+
+        function formatTime(date) {
+            return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2200);
+        }
+
+        function openConfirm(message, onConfirm) {
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmAction = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirm() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmAction = null;
+        }
+
+        // ============================================================
+        // 画面描画ロジック
+        // ============================================================
+        function renderAll() {
+            updateStatusCard();
+            renderHistory();
+        }
+
+        function updateStatusCard() {
+            const now = Date.now();
+            const todayKey = formatDateKey(new Date(now));
+            const todayLogs = logs.filter(item => formatDateKey(new Date(item.timestamp)) === todayKey);
+
+            // 今日の服用回数
+            const todayCountEl = document.getElementById('todayCountText');
+            todayCountEl.textContent = `${todayLogs.length} / ${settings.maxDaily}回`;
+            if (todayLogs.length >= settings.maxDaily) {
+                todayCountEl.classList.remove('text-ink');
+                todayCountEl.classList.add('text-warn');
+            } else {
+                todayCountEl.classList.remove('text-warn');
+                todayCountEl.classList.add('text-ink');
+            }
+
+            document.getElementById('intervalLabel').textContent = settings.intervalHours;
+
+            const statusBadge = document.getElementById('statusBadge');
+            const elapsedDisplay = document.getElementById('elapsedDisplay');
+            const lastTimeDisplay = document.getElementById('lastTimeDisplay');
+            const nextTimeDisplay = document.getElementById('nextTimeDisplay');
+            const progressBar = document.getElementById('progressBar');
+            const countdownText = document.getElementById('countdownText');
+
+            if (logs.length === 0) {
+                statusBadge.textContent = '記録なし';
+                statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-subtle text-muted';
+                elapsedDisplay.textContent = '-- : --';
+                lastTimeDisplay.textContent = 'まだ記録がありません';
+                nextTimeDisplay.textContent = '--:--';
+                progressBar.style.width = '0%';
+                countdownText.textContent = '服用したら下のボタンで記録できます';
+                countdownText.className = 'text-center text-sm font-medium mt-3 text-muted';
+                return;
+            }
+
+            const latest = logs[0];
+            const lastDate = new Date(latest.timestamp);
+            const intervalMs = settings.intervalHours * 60 * 60 * 1000;
+            const nextTimestamp = latest.timestamp + intervalMs;
+            const nextDate = new Date(nextTimestamp);
+
+            // 経過時間計算
+            const elapsedMs = Math.max(0, now - latest.timestamp);
+            const elapsedHours = Math.floor(elapsedMs / (1000 * 60 * 60));
+            const elapsedMinutes = Math.floor((elapsedMs % (1000 * 60 * 60)) / (1000 * 60));
+
+            elapsedDisplay.textContent = `${elapsedHours}時間 ${pad2(elapsedMinutes)}分`;
+            const medLabel = latest.name ? `・${latest.name}` : '';
+            lastTimeDisplay.textContent = `前回：${formatDateLabel(formatDateKey(lastDate)).split('（')[0]} ${formatTime(lastDate)}${medLabel}`;
+
+            // 次回服用時刻
+            const isNextDay = formatDateKey(nextDate) !== todayKey;
+            nextTimeDisplay.textContent = (isNextDay ? '翌日 ' : '') + formatTime(nextDate);
+
+            // プログレスバー
+            const ratio = Math.min(100, (elapsedMs / intervalMs) * 100);
+            progressBar.style.width = `${ratio}%`;
+
+            // 残り時間計算
+            const remainingMs = nextTimestamp - now;
+            if (remainingMs <= 0) {
+                statusBadge.textContent = '服用できます';
+                statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-sage/15 text-sage';
+                progressBar.className = 'h-full bg-sage rounded-full transition-all duration-500';
+                if (todayLogs.length >= settings.maxDaily) {
+                    countdownText.textContent = `本日の上限回数（${settings.maxDaily}回）に達しています`;
+                    countdownText.className = 'text-center text-sm font-medium mt-3 text-warn';
+                } else {
+                    countdownText.textContent = '今飲めます（前回から十分な間隔が空いています）';
+                    countdownText.className = 'text-center text-sm font-medium mt-3 text-sage';
+                }
+            } else {
+                const remHours = Math.floor(remainingMs / (1000 * 60 * 60));
+                const remMins = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
+                const remSecs = Math.floor((remainingMs % (1000 * 60)) / 1000);
+
+                statusBadge.textContent = '間隔あけ中';
+                statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-subtle text-slateaccent';
+                progressBar.className = 'h-full bg-slateaccent rounded-full transition-all duration-500';
+                countdownText.textContent = `次まであと ${remHours}時間 ${pad2(remMins)}分 ${pad2(remSecs)}秒`;
+                countdownText.className = 'text-center text-sm font-medium mt-3 text-ink tabular-nums';
+            }
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('historyContainer');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+            container.innerHTML = '';
+
+            if (logs.length === 0) {
+                clearAllBtn.classList.add('hidden');
+                container.innerHTML = `
+                    <div class="bg-surface/60 border border-dashed border-borderline rounded-2xl py-10 text-center text-xs text-muted">
+                        ここに服用した履歴が日付ごとに表示されます
+                    </div>
+                `;
+                return;
+            }
+
+            clearAllBtn.classList.remove('hidden');
+
+            // 日付ごとにグループ化
+            const grouped = {};
+            logs.forEach(item => {
+                const key = formatDateKey(new Date(item.timestamp));
+                if (!grouped[key]) grouped[key] = [];
+                grouped[key].push(item);
+            });
+
+            Object.keys(grouped).forEach(dateKey => {
+                const groupDiv = document.createElement('div');
+                groupDiv.className = 'flex flex-col gap-2';
+
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between px-1';
+                header.innerHTML = `
+                    <span class="text-xs font-medium text-muted">${formatDateLabel(dateKey)}</span>
+                    <span class="text-[11px] text-muted">${grouped[dateKey].length}回</span>
+                `;
+                groupDiv.appendChild(header);
+
+                const listCard = document.createElement('div');
+                listCard.className = 'bg-surface border border-borderline rounded-2xl divide-y divide-borderline overflow-hidden';
+
+                grouped[dateKey].forEach(item => {
+                    const d = new Date(item.timestamp);
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between px-4 py-3.5 gap-3';
+
+                    const info = document.createElement('div');
+                    info.className = 'flex items-start gap-3 min-w-0';
+
+                    const timeEl = document.createElement('span');
+                    timeEl.className = 'font-serif text-base text-ink tabular-nums shrink-0 pt-0.5';
+                    timeEl.textContent = formatTime(d);
+
+                    const textWrap = document.createElement('div');
+                    textWrap.className = 'min-w-0';
+
+                    const nameEl = document.createElement('p');
+                    nameEl.className = 'text-sm text-ink truncate';
+                    nameEl.textContent = item.name || '痛み止め';
+
+                    textWrap.appendChild(nameEl);
+
+                    if (item.memo) {
+                        const memoEl = document.createElement('p');
+                        memoEl.className = 'text-xs text-muted mt-0.5 break-words';
+                        memoEl.textContent = item.memo;
+                        textWrap.appendChild(memoEl);
+                    }
+
+                    info.appendChild(timeEl);
+                    info.appendChild(textWrap);
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'text-muted/60 hover:text-warn p-2 -mr-2 rounded-lg transition shrink-0';
+                    delBtn.setAttribute('aria-label', '削除');
+                    delBtn.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        </svg>
+                    `;
+                    delBtn.addEventListener('click', () => {
+                        openConfirm(`${formatTime(d)} の記録を削除しますか？`, () => {
+                            logs = logs.filter(l => l.id !== item.id);
+                            saveLogs();
+                            renderAll();
+                            showToast('記録を削除しました');
+                        });
+                    });
+
+                    row.appendChild(info);
+                    row.appendChild(delBtn);
+                    listCard.appendChild(row);
+                });
+
+                groupDiv.appendChild(listCard);
+                container.appendChild(groupDiv);
+            });
+        }
+
+        function updateSettingsUI() {
+            document.querySelectorAll('.interval-btn').forEach(btn => {
+                const val = Number(btn.dataset.interval);
+                if (val === settings.intervalHours) {
+                    btn.className = 'interval-btn py-2.5 rounded-xl text-sm border border-slateaccent bg-slateaccent text-white font-medium transition';
+                } else {
+                    btn.className = 'interval-btn py-2.5 rounded-xl text-sm border border-borderline text-ink hover:bg-subtle transition';
+                }
+            });
+            document.querySelectorAll('.max-btn').forEach(btn => {
+                const val = Number(btn.dataset.max);
+                if (val === settings.maxDaily) {
+                    btn.className = 'max-btn py-2.5 rounded-xl text-sm border border-slateaccent bg-slateaccent text-white font-medium transition';
+                } else {
+                    btn.className = 'max-btn py-2.5 rounded-xl text-sm border border-borderline text-ink hover:bg-subtle transition';
+                }
+            });
+        }
+
+        // ============================================================
+        // イベントリスナー登録
+        // ============================================================
+        function setupEventListeners() {
+            // 「今すぐ飲んだ」記録
+            document.getElementById('recordNowBtn').addEventListener('click', () => {
+                const nameInput = document.getElementById('medNameInput');
+                const memoInput = document.getElementById('medMemoInput');
+                const now = Date.now();
+
+                logs.push({
+                    id: 'log_' + now + '_' + Math.random().toString(36).slice(2, 7),
+                    timestamp: now,
+                    name: nameInput.value.trim(),
+                    memo: memoInput.value.trim()
+                });
+
+                memoInput.value = '';
+                saveLogs();
+                renderAll();
+                showToast(`${formatTime(new Date(now))} で記録しました`);
+            });
+
+            // すべて消去
+            document.getElementById('clearAllBtn').addEventListener('click', () => {
+                openConfirm('すべての服用履歴を削除しますか？\n（元に戻せません）', () => {
+                    logs = [];
+                    saveLogs();
+                    renderAll();
+                    showToast('履歴をすべて消去しました');
+                });
+            });
+
+            // 設定モーダル
+            const settingsModal = document.getElementById('settingsModal');
+            document.getElementById('openSettingsBtn').addEventListener('click', () => {
+                settingsModal.classList.remove('hidden');
+            });
+            document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+                settingsModal.classList.add('hidden');
+            });
+            settingsModal.addEventListener('click', (e) => {
+                if (e.target === settingsModal) settingsModal.classList.add('hidden');
+            });
+
+            document.querySelectorAll('.interval-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    settings.intervalHours = Number(btn.dataset.interval);
+                    saveSettings();
+                    updateSettingsUI();
+                    updateStatusCard();
+                });
+            });
+
+            document.querySelectorAll('.max-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    settings.maxDaily = Number(btn.dataset.max);
+                    saveSettings();
+                    updateSettingsUI();
+                    updateStatusCard();
+                });
+            });
+
+            // 手動追加モーダル
+            const manualModal = document.getElementById('manualModal');
+            document.getElementById('openManualBtn').addEventListener('click', () => {
+                const now = new Date();
+                document.getElementById('manualDate').value = formatDateKey(now);
+                document.getElementById('manualTime').value = formatTime(now);
+                document.getElementById('manualMedName').value = document.getElementById('medNameInput').value.trim();
+                document.getElementById('manualMemo').value = '';
+                manualModal.classList.remove('hidden');
+            });
+            document.getElementById('cancelManualBtn').addEventListener('click', () => {
+                manualModal.classList.add('hidden');
+            });
+            manualModal.addEventListener('click', (e) => {
+                if (e.target === manualModal) manualModal.classList.add('hidden');
+            });
+
+            document.getElementById('saveManualBtn').addEventListener('click', () => {
+                const dateVal = document.getElementById('manualDate').value;
+                const timeVal = document.getElementById('manualTime').value;
+                if (!dateVal || !timeVal) {
+                    showToast('日付と時刻を入力してください');
+                    return;
+                }
+                const [y, m, d] = dateVal.split('-').map(Number);
+                const [hh, mm] = timeVal.split(':').map(Number);
+                const ts = new Date(y, m - 1, d, hh, mm, 0).getTime();
+
+                logs.push({
+                    id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    timestamp: ts,
+                    name: document.getElementById('manualMedName').value.trim(),
+                    memo: document.getElementById('manualMemo').value.trim()
+                });
+
+                saveLogs();
+                renderAll();
+                manualModal.classList.add('hidden');
+                showToast('過去の記録を追加しました');
+            });
+
+            // 確認モーダル
+            document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+            document.getElementById('confirmOkBtn').addEventListener('click', () => {
+                if (pendingConfirmAction) pendingConfirmAction();
+                closeConfirm();
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
